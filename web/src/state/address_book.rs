@@ -1,12 +1,9 @@
-use dioxus::prelude::*;
 // use serde::de::{Deserializer, MapAccess, Visitor};
 // use serde::ser::{SerializeMap, Serializer};
 use serde::{Deserialize, Serialize};
 use std::collections::{hash_map::Iter, HashMap};
 
 use muruchat::pki::PublicKey;
-
-pub static ADDRESS_BOOK: Atom<AddressBook> = |_| AddressBook::from_context();
 
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct AddressBook {
@@ -41,7 +38,7 @@ impl AddressBook {
         Ok(())
     }
 
-    pub fn iter(&self) -> Iter<PublicKey, String> {
+    pub fn iter(&self) -> Iter<'_, PublicKey, String> {
         self.contacts.iter()
     }
 
@@ -62,6 +59,6 @@ impl AddressBook {
 
     pub fn delete(&self) {
         let storage = web_sys::window().unwrap().local_storage().unwrap().unwrap();
-        storage.delete("address_book").unwrap();
+        storage.remove_item("address_book").unwrap();
     }
 }

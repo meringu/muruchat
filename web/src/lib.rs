@@ -29,15 +29,23 @@ mod state {
 }
 
 use dioxus::prelude::*;
-use dioxus_router::{Route, Router};
 use pages::*;
+use state::*;
 
-pub fn app(cx: Scope) -> Element {
-    cx.render(rsx! {
-        Router {
-            Route { to: "/", Home {} },
-            Route { to: "/contacts/add", AddContact {} },
-            Route { to: "/chats/:chat_id", Chat {} },
-        }
-    })
+#[derive(Routable, Clone, PartialEq)]
+pub enum Route {
+    #[route("/")]
+    Home {},
+    #[route("/contacts/add")]
+    AddContact {},
+    #[route("/chats/:chat_id")]
+    Chat { chat_id: String },
+}
+
+pub fn app() -> Element {
+    use_context_provider(|| Signal::new(User::from_context()));
+    use_context_provider(|| Signal::new(AddressBook::from_context()));
+    use_context_provider(|| Signal::new(Chats::from_context()));
+
+    rsx! { Router::<Route> {} }
 }

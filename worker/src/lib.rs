@@ -1,24 +1,25 @@
+use std::cell::Cell;
+
 use worker::*;
 
 use muruchat::{pki::{Signature, PublicKey}, handshake::Challenge};
 
 use futures_util::stream::StreamExt;
 
-mod utils;
-
 fn log_request(req: &Request) {
+    let cf = req.cf();
     console_log!(
         "{} - [{}], located at: {:?}, within: {}",
         Date::now().to_string(),
         req.path(),
-        req.cf().coordinates().unwrap_or_default(),
-        req.cf().region().unwrap_or_else(|| "unknown region".into())
+        cf.and_then(|cf| cf.coordinates()).unwrap_or_default(),
+        cf.and_then(|cf| cf.region()).unwrap_or_else(|| "unknown region".into())
     );
 }
 
 #[durable_object]
 pub struct Inbox {
-    counter: usize,
+    counter: Cell<usize>,
 
     // used for durable object
     #[allow(dead_code)]
@@ -27,20 +28,19 @@ pub struct Inbox {
     env: Env,
 }
 
-#[durable_object]
 impl DurableObject for Inbox {
     fn new(state: State, env: Env) -> Self {
         Self {
-            counter: 0,
+            counter: Cell::new(0),
             state,
             env,
         }
     }
 
-    async fn fetch(&mut self, _req: Request) -> Result<Response> {
-        self.counter += 1;
+    async fn fetch(&self, _req: Request) -> Result<Response> {
+        self.counter.set(self.counter.get() + 1);
 
-        Response::ok(&format!("counting: {}", self.counter))
+        Response::ok(format!("counting: {}", self.counter.get()))
     }
 }
 
@@ -54,7 +54,7 @@ enum FSM {
 #[event(fetch)]
 pub async fn main(req: Request, env: Env, _ctx: worker::Context) -> Result<Response> {
     log_request(&req);
-    utils::set_panic_hook();
+    console_error_panic_hook::set_once();
 
     let router = Router::new();
 
@@ -137,7 +137,7 @@ pub async fn main(req: Request, env: Env, _ctx: worker::Context) -> Result<Respo
         .on_async("/counter", |_req, ctx| async move {
             let namespace = ctx.durable_object("INBOX")?;
             let stub = namespace.id_from_name("A")?.get_stub()?;
-            stub.fetch_with_str("/messages").await
+            stub.fetch_with_str("https://inbox/messages").await
         })
         .run(req, env)
         .await

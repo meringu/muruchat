@@ -1,10 +1,7 @@
-use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{hash_map, hash_set, HashMap, HashSet};
 
 use muruchat::pki::PublicKey;
-
-pub static CHATS: Atom<Chats> = |_| Chats::from_context();
 
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct Chats {
@@ -30,7 +27,7 @@ impl Chats {
         self.chats.get(id).cloned()
     }
 
-    pub fn iter(&self) -> hash_map::Iter<String, Chat> {
+    pub fn iter(&self) -> hash_map::Iter<'_, String, Chat> {
         self.chats.iter()
     }
 
@@ -55,7 +52,7 @@ impl Chats {
 
     pub fn delete(&self) {
         let storage = web_sys::window().unwrap().local_storage().unwrap().unwrap();
-        storage.delete("chats").unwrap();
+        storage.remove_item("chats").unwrap();
     }
 }
 
@@ -99,7 +96,7 @@ impl Chat {
         self.id.clone()
     }
 
-    pub fn iter(&self) -> hash_set::Iter<PublicKey> {
+    pub fn iter(&self) -> hash_set::Iter<'_, PublicKey> {
         self.peers.iter()
     }
 

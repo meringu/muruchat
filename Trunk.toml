@@ -12,4 +12,4 @@ address = "0.0.0.0"
 [[hooks]]
 stage = "build"
 command = "bash"
-command_arguments = ["-c", "if [[ ! $CF_PAGES ]]; then cd web; tailwindcss -i css/tailwind.css -o css/tailwind_compiled.css; fi"]
+command_arguments = ["-c", "if [[ ! $CF_PAGES ]]; then cd web; tailwindcss --minify -i css/tailwind.css -o css/tailwind_compiled.css; fi"]

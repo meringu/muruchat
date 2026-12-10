@@ -1,5 +1,3 @@
-use rand::Rng;
-
 use crate::pki::{SecretKey, PublicKey, Signature};
 
 #[derive(Debug)]
@@ -10,9 +8,8 @@ pub struct ChallengeParseError;
 
 impl Challenge {
     pub fn new() -> Self {
-        let mut rng = rand::thread_rng();
         let mut arr = [0; 32];
-        rng.fill(&mut arr[..]);
+        getrandom::fill(&mut arr).expect("no source of randomness");
         Self(arr)
     }
 

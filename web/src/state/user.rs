@@ -1,9 +1,6 @@
-use dioxus::prelude::*;
 use std::str::FromStr;
 
 use muruchat::pki::{PublicKey, SecretKey};
-
-pub static USER: Atom<Option<User>> = |_| User::from_context();
 
 #[derive(Clone)]
 pub struct User {
@@ -44,7 +41,7 @@ impl User {
 
     pub fn delete(&self) {
         let storage = web_sys::window().unwrap().local_storage().unwrap().unwrap();
-        storage.remove_item("private_key").unwrap()
+        storage.remove_item("secret_key").unwrap()
     }
 
     pub fn save(&self) {

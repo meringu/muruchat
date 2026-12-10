@@ -1,4 +1,4 @@
-use k256::{elliptic_curve::sec1::ToEncodedPoint, ecdsa::{self, SigningKey, VerifyingKey, signature::{Signer, Verifier}}};
+use k256::ecdsa::{self, SigningKey, VerifyingKey, signature::{Signer, Verifier}};
 use serde::{
     de::{self, Visitor},
     Deserialize, Deserializer, Serialize, Serializer,
@@ -82,7 +82,7 @@ struct PublicKeyVisitor;
 
 impl PublicKey {
     pub fn bytes(&self) -> [u8; 33] {
-        self.0.to_encoded_point(true).as_bytes().try_into().unwrap()
+        self.0.to_sec1_bytes().as_ref().try_into().unwrap()
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, PublicKeyParseError> {
@@ -98,9 +98,14 @@ impl PublicKey {
 
 impl SecretKey {
     pub fn generate() -> Self {
-        let rng = rand::thread_rng();
-        let secret_key = k256::SecretKey::random(rng);
-        Self(secret_key)
+        let mut bytes = [0; 32];
+        loop {
+            getrandom::fill(&mut bytes).expect("no source of randomness");
+            // fails only for zero or values above the curve order
+            if let Ok(secret_key) = k256::SecretKey::from_slice(&bytes) {
+                return Self(secret_key);
+            }
+        }
     }
 
     pub fn public_key(&self) -> PublicKey {
@@ -115,16 +120,14 @@ impl SecretKey {
 }
 
 impl Signature {
-    pub fn bytes(&self) -> &[u8] {
-        use k256::ecdsa::signature::Signature;
-
-        self.0.as_bytes()
+    pub fn bytes(&self) -> Vec<u8> {
+        self.0.to_bytes().to_vec()
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, SignatureParseError> {
-        ecdsa::signature::Signature::from_bytes(
-            bytes
-        ).map_err(|_| SignatureParseError {}).map(Self)
+        ecdsa::Signature::from_slice(bytes)
+            .map_err(|_| SignatureParseError {})
+            .map(Self)
     }
 }
 
@@ -141,7 +144,6 @@ impl Hash for PublicKey {
         H: Hasher,
     {
         state.write(&self.bytes());
-        state.finish();
     }
 }
 
@@ -153,7 +155,7 @@ impl fmt::Display for PublicKey {
 
 impl fmt::Display for SecretKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let encoded = hex::encode(self.0.to_be_bytes());
+        let encoded = hex::encode(self.0.to_bytes());
 
         write!(f, "{}", encoded)
     }
@@ -161,7 +163,7 @@ impl fmt::Display for SecretKey {
 
 impl fmt::Display for Signature {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0)
+        write!(f, "{}", hex::encode(self.bytes()))
     }
 }
 
@@ -181,7 +183,7 @@ impl FromStr for SecretKey {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let decoded = hex::decode(s).map_err(|_| Self::Err {})?;
 
-        k256::SecretKey::from_be_bytes(&decoded)
+        k256::SecretKey::from_slice(&decoded)
             .map_err(|_| Self::Err {})
             .map(Self)
     }
@@ -191,9 +193,9 @@ impl FromStr for Signature {
     type Err = SignatureParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        ecdsa::Signature::from_str(s)
-            .map_err(|_| Self::Err {})
-            .map(Self)
+        let decoded = hex::decode(s).map_err(|_| Self::Err {})?;
+
+        Self::from_bytes(&decoded)
     }
 }
 

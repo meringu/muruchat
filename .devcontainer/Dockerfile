@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/vscode/devcontainers/rust:dev-bullseye
+FROM mcr.microsoft.com/vscode/devcontainers/rust:dev-bookworm
 
 # Install Trunk CLI
 RUN cargo install trunk
@@ -15,4 +15,4 @@ RUN curl -fsLO https://github.com/tailwindlabs/tailwindcss/releases/latest/downl
 RUN apt update && \
     curl -sL https://deb.nodesource.com/setup_lts.x | sudo bash - && \
     apt install -y nodejs
-RUN npm install --location=global wrangler@2
+RUN npm install --location=global wrangler@4

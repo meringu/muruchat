@@ -1,8 +1,9 @@
 name = "chat"
 workers_dev = true
-compatibility_date = "2022-05-15"
-compatibility_flags = [ "durable_object_fetch_allows_relative_url" ]
-main = "worker/build/worker/shim.mjs"
+compatibility_date = "2026-12-01"
+# the worker reads binary WebSocket messages as ArrayBuffer, not Blob
+compatibility_flags = ["no_websocket_standard_binary_type"]
+main = "worker/build/index.js"
 
 [durable_objects]
 bindings = [
@@ -12,9 +13,6 @@ bindings = [
 [[migrations]]
 tag = "v1"
 new_classes = ["Inbox"]
-
-[vars]
-WORKERS_RS_VERSION = "0.0.9"
 
 [build]
 cwd = "worker"
