@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/vscode/devcontainers/rust:dev-bookworm
+FROM mcr.microsoft.com/devcontainers/rust:2-trixie
 
 # Install Trunk CLI
 RUN cargo install trunk
