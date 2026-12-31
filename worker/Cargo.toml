@@ -13,7 +13,7 @@ console_error_panic_hook = "0.1"
 futures-util = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-worker = "0.9"
+worker = "0.10"
 
 [profile.release]
 opt-level = "s"
